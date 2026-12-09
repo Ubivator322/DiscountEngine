@@ -6,7 +6,7 @@ import java.math.BigDecimal;
  * Данные одной обычной скидки из конфигурации.
  * Конкретные значения полей зависят от типа скидки.
  */
-public final class DiscountConfig {
+public final class НастройкиСкидки {
     private final String type;
     private final String name;
     private final BigDecimal value;
@@ -15,7 +15,7 @@ public final class DiscountConfig {
     private final BigDecimal percent;
     private final int days;
 
-    private DiscountConfig(String type, String name, BigDecimal value, BigDecimal threshold,
+    private НастройкиСкидки(String type, String name, BigDecimal value, BigDecimal threshold,
                            String category, BigDecimal percent, int days) {
         this.type = requireText(type, "type");
         this.name = requireText(name, "name");
@@ -45,36 +45,36 @@ public final class DiscountConfig {
         }
     }
 
-    public static DiscountConfig percent(String name, BigDecimal percent) {
-        return new DiscountConfig("percent", name, percent, null, null, percent, 0);
+    public static НастройкиСкидки percent(String name, BigDecimal percent) {
+        return new НастройкиСкидки("percent", name, percent, null, null, percent, 0);
     }
 
-    public static DiscountConfig fixed(String name, BigDecimal value, BigDecimal threshold) {
-        return new DiscountConfig("fixed", name, value, threshold, null, null, 0);
+    public static НастройкиСкидки fixed(String name, BigDecimal value, BigDecimal threshold) {
+        return new НастройкиСкидки("fixed", name, value, threshold, null, null, 0);
     }
 
-    public static DiscountConfig threeForTwo(String name, String category) {
-        return new DiscountConfig("threeForTwo", name, null, null, category, null, 0);
+    public static НастройкиСкидки threeForTwo(String name, String category) {
+        return new НастройкиСкидки("threeForTwo", name, null, null, category, null, 0);
     }
 
-    public static DiscountConfig loyalty(String name, BigDecimal percent, int days) {
-        return new DiscountConfig("loyalty", name, null, null, null, percent, days);
+    public static НастройкиСкидки loyalty(String name, BigDecimal percent, int days) {
+        return new НастройкиСкидки("loyalty", name, null, null, null, percent, days);
     }
 
-    public static DiscountConfig firstOrder(String name, BigDecimal percent) {
-        return new DiscountConfig("firstOrder", name, null, null, null, percent, 0);
+    public static НастройкиСкидки firstOrder(String name, BigDecimal percent) {
+        return new НастройкиСкидки("firstOrder", name, null, null, null, percent, 0);
     }
 
-    public static DiscountConfig freeDelivery(String name, BigDecimal threshold) {
-        return new DiscountConfig("freeDelivery", name, null, threshold, null, null, 0);
+    public static НастройкиСкидки freeDelivery(String name, BigDecimal threshold) {
+        return new НастройкиСкидки("freeDelivery", name, null, threshold, null, null, 0);
     }
 
     /**
      * Для расширения: новый тип может использовать эти же поля.
      */
-    public static DiscountConfig custom(String type, String name, BigDecimal value, BigDecimal threshold,
+    public static НастройкиСкидки custom(String type, String name, BigDecimal value, BigDecimal threshold,
                                         String category, BigDecimal percent, int days) {
-        return new DiscountConfig(type, name, value, threshold, category, percent, days);
+        return new НастройкиСкидки(type, name, value, threshold, category, percent, days);
     }
 
     public String getType() {
@@ -119,6 +119,6 @@ public final class DiscountConfig {
         if (value.signum() < 0) {
             throw new IllegalArgumentException(field + " не может быть отрицательным");
         }
-        return Money.of(value);
+        return Деньги.of(value);
     }
 }

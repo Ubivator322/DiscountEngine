@@ -1,19 +1,19 @@
 package discount.model;
 
-import discount.core.Money;
+import discount.core.Деньги;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public class Order {
+public class Заказ {
     private final String id;
-    private final Customer customer;
-    private final List<CartItem> items;
+    private final Покупатель customer;
+    private final List<ПозицияЗаказа> items;
     private final String promoCode;
     private final LocalDate createdAt;
     private final BigDecimal deliveryCost;
 
-    public Order(String id, Customer customer, List<CartItem> items, String promoCode,
+    public Заказ(String id, Покупатель customer, List<ПозицияЗаказа> items, String promoCode,
                  LocalDate createdAt, BigDecimal deliveryCost) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("id заказа не может быть пустым");
@@ -36,18 +36,18 @@ public class Order {
         this.items = List.copyOf(items);
         this.promoCode = (promoCode == null || promoCode.isBlank()) ? null : promoCode.trim();
         this.createdAt = createdAt;
-        this.deliveryCost = Money.of(deliveryCost);
+        this.deliveryCost = Деньги.of(deliveryCost);
     }
 
     public String getId() {
         return id;
     }
 
-    public Customer getCustomer() {
+    public Покупатель getCustomer() {
         return customer;
     }
 
-    public List<CartItem> getItems() {
+    public List<ПозицияЗаказа> getItems() {
         return items;
     }
 
@@ -64,10 +64,10 @@ public class Order {
     }
 
     public BigDecimal getGoodsTotal() {
-        BigDecimal total = Money.ZERO;
-        for (CartItem item : items) {
+        BigDecimal total = Деньги.ZERO;
+        for (ПозицияЗаказа item : items) {
             total = total.add(item.getLineTotal());
         }
-        return Money.of(total);
+        return Деньги.of(total);
     }
 }

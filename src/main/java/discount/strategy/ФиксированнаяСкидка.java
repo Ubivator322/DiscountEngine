@@ -1,15 +1,15 @@
 package discount.strategy;
 
-import discount.core.DiscountConfig;
-import discount.core.DiscountContext;
-import discount.core.DiscountStage;
-import discount.core.DiscountStrategy;
+import discount.core.НастройкиСкидки;
+import discount.core.РасчетЗаказа;
+import discount.core.ЭтапСкидки;
+import discount.core.Скидка;
 import java.math.BigDecimal;
 
-public class FixedDiscount implements DiscountStrategy {
-    private final DiscountConfig config;
+public class ФиксированнаяСкидка implements Скидка {
+    private final НастройкиСкидки config;
 
-    public FixedDiscount(DiscountConfig config) {
+    public ФиксированнаяСкидка(НастройкиСкидки config) {
         this.config = config;
     }
 
@@ -19,18 +19,18 @@ public class FixedDiscount implements DiscountStrategy {
     }
 
     @Override
-    public DiscountStage stage() {
-        return DiscountStage.FIXED;
+    public ЭтапСкидки stage() {
+        return ЭтапСкидки.FIXED;
     }
 
     @Override
-    public boolean isApplicable(DiscountContext context) {
+    public boolean isApplicable(РасчетЗаказа context) {
         return context.getGoodsTotal().signum() > 0
                 && context.getGoodsTotal().compareTo(config.getThreshold()) >= 0;
     }
 
     @Override
-    public void apply(DiscountContext context) {
+    public void apply(РасчетЗаказа context) {
         String reason = "Фиксированная скидка " + plain(config.getValue())
                 + " ₽ при сумме товаров от " + plain(config.getThreshold()) + " ₽";
         context.applyGoodsDiscount(name(), config.getValue(), reason);

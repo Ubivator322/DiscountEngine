@@ -1,15 +1,15 @@
 package discount.strategy;
 
-import discount.core.DiscountConfig;
-import discount.core.DiscountContext;
-import discount.core.DiscountStage;
-import discount.core.DiscountStrategy;
+import discount.core.НастройкиСкидки;
+import discount.core.РасчетЗаказа;
+import discount.core.ЭтапСкидки;
+import discount.core.Скидка;
 import java.math.BigDecimal;
 
-public class FreeDeliveryDiscount implements DiscountStrategy {
-    private final DiscountConfig config;
+public class БесплатнаяДоставка implements Скидка {
+    private final НастройкиСкидки config;
 
-    public FreeDeliveryDiscount(DiscountConfig config) {
+    public БесплатнаяДоставка(НастройкиСкидки config) {
         this.config = config;
     }
 
@@ -19,18 +19,18 @@ public class FreeDeliveryDiscount implements DiscountStrategy {
     }
 
     @Override
-    public DiscountStage stage() {
-        return DiscountStage.DELIVERY;
+    public ЭтапСкидки stage() {
+        return ЭтапСкидки.DELIVERY;
     }
 
     @Override
-    public boolean isApplicable(DiscountContext context) {
+    public boolean isApplicable(РасчетЗаказа context) {
         return context.getGoodsTotal().compareTo(config.getThreshold()) > 0
                 && context.getDeliveryCost().signum() > 0;
     }
 
     @Override
-    public void apply(DiscountContext context) {
+    public void apply(РасчетЗаказа context) {
         BigDecimal amount = context.getDeliveryCost();
         String reason = "Сумма товаров больше " + plain(config.getThreshold())
                 + " ₽, доставка бесплатно";

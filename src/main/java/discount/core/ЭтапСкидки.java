@@ -1,6 +1,6 @@
 package discount.core;
 
-public enum DiscountStage {
+public enum ЭтапСкидки {
     THREE_FOR_TWO,
     PERCENTAGE,
     FIXED,

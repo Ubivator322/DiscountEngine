@@ -2,12 +2,12 @@ package discount.model;
 
 import java.time.LocalDate;
 
-public class Customer {
+public class Покупатель {
     private final String id;
     private final LocalDate lastPurchaseDate;
     private final boolean firstOrder;
 
-    public Customer(String id, LocalDate lastPurchaseDate, boolean firstOrder) {
+    public Покупатель(String id, LocalDate lastPurchaseDate, boolean firstOrder) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("id покупателя не может быть пустым");
         }

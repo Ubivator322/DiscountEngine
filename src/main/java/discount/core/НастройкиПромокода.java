@@ -4,14 +4,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 
-public final class PromoCodeConfig {
+public final class НастройкиПромокода {
     private final String code;
     private final String type;
     private final BigDecimal value;
     private final LocalDate expiresAt;
     private final boolean active;
 
-    public PromoCodeConfig(String code, String type, BigDecimal value, LocalDate expiresAt, boolean active) {
+    public НастройкиПромокода(String code, String type, BigDecimal value, LocalDate expiresAt, boolean active) {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException("код промокода не может быть пустым");
         }
@@ -29,7 +29,7 @@ public final class PromoCodeConfig {
 
         this.code = code.trim();
         this.type = normalizedType;
-        this.value = Money.of(value);
+        this.value = Деньги.of(value);
         this.expiresAt = expiresAt;
         this.active = active;
     }

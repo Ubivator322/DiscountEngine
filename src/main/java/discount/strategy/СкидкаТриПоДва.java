@@ -1,20 +1,20 @@
 package discount.strategy;
 
-import discount.core.DiscountConfig;
-import discount.core.DiscountContext;
-import discount.core.DiscountStage;
-import discount.core.DiscountStrategy;
-import discount.core.Money;
-import discount.model.CartItem;
+import discount.core.НастройкиСкидки;
+import discount.core.РасчетЗаказа;
+import discount.core.ЭтапСкидки;
+import discount.core.Скидка;
+import discount.core.Деньги;
+import discount.model.ПозицияЗаказа;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class ThreeForTwoDiscount implements DiscountStrategy {
-    private final DiscountConfig config;
+public class СкидкаТриПоДва implements Скидка {
+    private final НастройкиСкидки config;
 
-    public ThreeForTwoDiscount(DiscountConfig config) {
+    public СкидкаТриПоДва(НастройкиСкидки config) {
         this.config = config;
     }
 
@@ -24,22 +24,22 @@ public class ThreeForTwoDiscount implements DiscountStrategy {
     }
 
     @Override
-    public DiscountStage stage() {
-        return DiscountStage.THREE_FOR_TWO;
+    public ЭтапСкидки stage() {
+        return ЭтапСкидки.THREE_FOR_TWO;
     }
 
     @Override
-    public boolean isApplicable(DiscountContext context) {
+    public boolean isApplicable(РасчетЗаказа context) {
         return unitPrices(context).size() >= 3;
     }
 
     @Override
-    public void apply(DiscountContext context) {
+    public void apply(РасчетЗаказа context) {
         List<BigDecimal> prices = unitPrices(context);
         Collections.sort(prices);
 
         int freeCount = prices.size() / 3;
-        BigDecimal amount = Money.ZERO;
+        BigDecimal amount = Деньги.ZERO;
         for (int i = 0; i < freeCount; i++) {
             amount = amount.add(prices.get(i * 3));
         }
@@ -54,9 +54,9 @@ public class ThreeForTwoDiscount implements DiscountStrategy {
      * В каждой полной тройке бесплатна самая дешёвая единица.
      * Поэтому сортируем цены и берём первый элемент каждой тройки.
      */
-    private List<BigDecimal> unitPrices(DiscountContext context) {
+    private List<BigDecimal> unitPrices(РасчетЗаказа context) {
         List<BigDecimal> prices = new ArrayList<>();
-        for (CartItem item : context.getOrder().getItems()) {
+        for (ПозицияЗаказа item : context.getOrder().getItems()) {
             if (config.getCategory().equals(item.getProduct().getCategory())) {
                 for (int i = 0; i < item.getQuantity(); i++) {
                     prices.add(item.getProduct().getBasePrice());
