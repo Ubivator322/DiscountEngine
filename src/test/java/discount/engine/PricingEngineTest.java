@@ -1,14 +1,14 @@
 package discount.engine;
 
-import discount.core.НастройкиСкидки;
-import discount.core.Скидка;
-import discount.core.НастройкиПромокода;
-import discount.factory.ФабрикаСкидок;
-import discount.model.ПозицияЗаказа;
-import discount.model.Покупатель;
-import discount.model.Заказ;
-import discount.model.РезультатРасчета;
-import discount.model.Товар;
+import discount.core.DiscountConfig;
+import discount.core.DiscountStrategy;
+import discount.core.PromoCodeConfig;
+import discount.factory.DiscountFactory;
+import discount.model.CartItem;
+import discount.model.Customer;
+import discount.model.Order;
+import discount.model.PricingResult;
+import discount.model.Product;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,27 +17,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class КалькуляторСкидокTest {
+class PricingEngineTest {
     private static final LocalDate CREATED = LocalDate.of(2026, 12, 10);
 
     @Test
     void threeForTwoAppliesBeforePercent() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 3, "Книги")),
                 null,
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
+        PricingEngine engine = engine(
                 List.of(
-                        ФабрикаСкидок.create(НастройкиСкидки.threeForTwo("3 по цене 2", "Книги")),
-                        ФабрикаСкидок.create(НастройкиСкидки.percent("10%", bd("10")))
+                        DiscountFactory.create(DiscountConfig.threeForTwo("3 по цене 2", "Книги")),
+                        DiscountFactory.create(DiscountConfig.percent("10%", bd("10")))
                 ),
                 List.of()
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("3000.00"), result.getBaseTotal());
         assertEquals(bd("1800.00"), result.getFinalTotal());
@@ -50,19 +50,19 @@ class КалькуляторСкидокTest {
 
     @Test
     void promoWinsWhenBenefitsAreEqual() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 1, "Книги")),
                 "SALE10",
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("Обычный процент", bd("10")))),
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("Обычный процент", bd("10")))),
                 List.of(promoPercent("SALE10", "10"))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("900.00"), result.getFinalTotal());
         assertEquals(1, result.getAppliedDiscounts().size());
@@ -72,19 +72,19 @@ class КалькуляторСкидокTest {
 
     @Test
     void biggerPromoBeatsRegularPercent() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 1, "Книги")),
                 "SALE10",
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("Обычный процент", bd("8")))),
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("Обычный процент", bd("8")))),
                 List.of(promoPercent("SALE10", "10"))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("900.00"), result.getFinalTotal());
         assertEquals(1, result.getAppliedDiscounts().size());
@@ -93,19 +93,19 @@ class КалькуляторСкидокTest {
 
     @Test
     void biggerRegularPercentBeatsPromo() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 1, "Книги")),
                 "SALE10",
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("Обычный процент", bd("12")))),
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("Обычный процент", bd("12")))),
                 List.of(promoPercent("SALE10", "10"))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("880.00"), result.getFinalTotal());
         assertEquals(1, result.getAppliedDiscounts().size());
@@ -115,21 +115,21 @@ class КалькуляторСкидокTest {
 
     @Test
     void fixedPromoStacksWithRegularPercent() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 1, "Книги")),
                 "MINUS500",
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("Обычный процент", bd("10")))),
-                List.of(ФабрикаСкидок.createPromo(
-                        new НастройкиПромокода("MINUS500", "fixed", bd("500"), null, true)
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("Обычный процент", bd("10")))),
+                List.of(DiscountFactory.createPromo(
+                        new PromoCodeConfig("MINUS500", "fixed", bd("500"), null, true)
                 ))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("400.00"), result.getFinalTotal());
         assertEquals(2, result.getAppliedDiscounts().size());
@@ -141,8 +141,8 @@ class КалькуляторСкидокTest {
 
     @Test
     void allCompatibleDiscountsProduceExpectedBreakdown() {
-        Покупатель customer = new Покупатель("C-1", CREATED.minusDays(12), true);
-        Заказ order = order(
+        Customer customer = new Customer("C-1", CREATED.minusDays(12), true);
+        Order order = order(
                 List.of(
                         item("1000", 3, "Книги"),
                         item("4000", 1, "Электроника")
@@ -152,19 +152,19 @@ class КалькуляторСкидокTest {
                 "300"
         );
 
-        КалькуляторСкидок engine = engine(
+        PricingEngine engine = engine(
                 List.of(
-                        ФабрикаСкидок.create(НастройкиСкидки.threeForTwo("3 по цене 2", "Книги")),
-                        ФабрикаСкидок.create(НастройкиСкидки.percent("Осенняя распродажа", bd("8"))),
-                        ФабрикаСкидок.create(НастройкиСкидки.loyalty("Лояльность", bd("5"), 30)),
-                        ФабрикаСкидок.create(НастройкиСкидки.firstOrder("Первый заказ", bd("10"))),
-                        ФабрикаСкидок.create(НастройкиСкидки.fixed("500 рублей от 3000", bd("500"), bd("3000"))),
-                        ФабрикаСкидок.create(НастройкиСкидки.freeDelivery("Бесплатная доставка", bd("4000")))
+                        DiscountFactory.create(DiscountConfig.threeForTwo("3 по цене 2", "Книги")),
+                        DiscountFactory.create(DiscountConfig.percent("Осенняя распродажа", bd("8"))),
+                        DiscountFactory.create(DiscountConfig.loyalty("Лояльность", bd("5"), 30)),
+                        DiscountFactory.create(DiscountConfig.firstOrder("Первый заказ", bd("10"))),
+                        DiscountFactory.create(DiscountConfig.fixed("500 рублей от 3000", bd("500"), bd("3000"))),
+                        DiscountFactory.create(DiscountConfig.freeDelivery("Бесплатная доставка", bd("4000")))
                 ),
                 List.of(promoPercent("SALE10", "10"))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("7300.00"), result.getBaseTotal());
         assertEquals(bd("4117.00"), result.getFinalTotal());
@@ -195,13 +195,13 @@ class КалькуляторСкидокTest {
 
     @Test
     void emptyCartKeepsOnlyDelivery() {
-        Заказ order = order(List.of(), null, customer(null, false), "300");
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.freeDelivery("Бесплатная доставка", bd("0")))),
+        Order order = order(List.of(), null, customer(null, false), "300");
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.freeDelivery("Бесплатная доставка", bd("0")))),
                 List.of()
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("300.00"), result.getBaseTotal());
         assertEquals(bd("300.00"), result.getFinalTotal());
@@ -210,19 +210,19 @@ class КалькуляторСкидокTest {
 
     @Test
     void unknownPromoCodeIsIgnored() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("1000", 1, "Книги")),
                 "UNKNOWN",
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("Обычный процент", bd("10")))),
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("Обычный процент", bd("10")))),
                 List.of(promoPercent("SALE10", "10"))
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("900.00"), result.getFinalTotal());
         assertEquals(1, result.getAppliedDiscounts().size());
@@ -231,19 +231,19 @@ class КалькуляторСкидокTest {
 
     @Test
     void engineRoundingUsesHalfEven() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("10.10", 1, "Книги")),
                 null,
                 customer(null, false),
                 "0"
         );
 
-        КалькуляторСкидок engine = engine(
-                List.of(ФабрикаСкидок.create(НастройкиСкидки.percent("5%", bd("5")))),
+        PricingEngine engine = engine(
+                List.of(DiscountFactory.create(DiscountConfig.percent("5%", bd("5")))),
                 List.of()
         );
 
-        РезультатРасчета result = engine.calculate(order);
+        PricingResult result = engine.calculate(order);
 
         assertEquals(bd("9.60"), result.getFinalTotal());
         assertEquals(bd("0.50"), result.getAppliedDiscounts().get(0).getAmount());
@@ -251,33 +251,33 @@ class КалькуляторСкидокTest {
 
     @Test
     void factoryRejectsUnknownType() {
-        НастройкиСкидки config = НастройкиСкидки.custom(
+        DiscountConfig config = DiscountConfig.custom(
                 "unknown", "Неизвестная скидка", null, null, null, null, 0
         );
 
-        assertThrows(IllegalArgumentException.class, () -> ФабрикаСкидок.create(config));
+        assertThrows(IllegalArgumentException.class, () -> DiscountFactory.create(config));
     }
 
-    private static КалькуляторСкидок engine(List<Скидка> discounts, List<Скидка> promos) {
-        return new КалькуляторСкидок(discounts, promos);
+    private static PricingEngine engine(List<DiscountStrategy> discounts, List<DiscountStrategy> promos) {
+        return new PricingEngine(discounts, promos);
     }
 
-    private static Скидка promoPercent(String code, String value) {
-        return ФабрикаСкидок.createPromo(
-                new НастройкиПромокода(code, "percent", bd(value), null, true)
+    private static DiscountStrategy promoPercent(String code, String value) {
+        return DiscountFactory.createPromo(
+                new PromoCodeConfig(code, "percent", bd(value), null, true)
         );
     }
 
-    private static ПозицияЗаказа item(String price, int quantity, String category) {
-        return new ПозицияЗаказа(new Товар("P-" + price, "Товар " + price, bd(price), category), quantity);
+    private static CartItem item(String price, int quantity, String category) {
+        return new CartItem(new Product("P-" + price, "Товар " + price, bd(price), category), quantity);
     }
 
-    private static Покупатель customer(LocalDate lastPurchase, boolean firstOrder) {
-        return new Покупатель("C-1", lastPurchase, firstOrder);
+    private static Customer customer(LocalDate lastPurchase, boolean firstOrder) {
+        return new Customer("C-1", lastPurchase, firstOrder);
     }
 
-    private static Заказ order(List<ПозицияЗаказа> items, String promoCode, Покупатель customer, String delivery) {
-        return new Заказ("O-1", customer, items, promoCode, CREATED, bd(delivery));
+    private static Order order(List<CartItem> items, String promoCode, Customer customer, String delivery) {
+        return new Order("O-1", customer, items, promoCode, CREATED, bd(delivery));
     }
 
     private static BigDecimal bd(String value) {

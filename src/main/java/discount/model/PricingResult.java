@@ -1,15 +1,15 @@
 package discount.model;
 
-import discount.core.Деньги;
+import discount.core.Money;
 import java.math.BigDecimal;
 import java.util.List;
 
-public class РезультатРасчета {
+public class PricingResult {
     private final BigDecimal baseTotal;
-    private final List<ПримененнаяСкидка> appliedDiscounts;
+    private final List<AppliedDiscount> appliedDiscounts;
     private final BigDecimal finalTotal;
 
-    public РезультатРасчета(BigDecimal baseTotal, List<ПримененнаяСкидка> appliedDiscounts, BigDecimal finalTotal) {
+    public PricingResult(BigDecimal baseTotal, List<AppliedDiscount> appliedDiscounts, BigDecimal finalTotal) {
         if (baseTotal == null || finalTotal == null) {
             throw new IllegalArgumentException("итоговые суммы не могут быть null");
         }
@@ -17,16 +17,16 @@ public class РезультатРасчета {
             throw new IllegalArgumentException("список скидок не может быть null");
         }
 
-        this.baseTotal = Деньги.of(baseTotal);
+        this.baseTotal = Money.of(baseTotal);
         this.appliedDiscounts = List.copyOf(appliedDiscounts);
-        this.finalTotal = Деньги.of(finalTotal);
+        this.finalTotal = Money.of(finalTotal);
     }
 
     public BigDecimal getBaseTotal() {
         return baseTotal;
     }
 
-    public List<ПримененнаяСкидка> getAppliedDiscounts() {
+    public List<AppliedDiscount> getAppliedDiscounts() {
         return appliedDiscounts;
     }
 

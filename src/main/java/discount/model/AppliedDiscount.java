@@ -1,14 +1,14 @@
 package discount.model;
 
-import discount.core.Деньги;
+import discount.core.Money;
 import java.math.BigDecimal;
 
-public class ПримененнаяСкидка {
+public class AppliedDiscount {
     private final String name;
     private final BigDecimal amount;
     private final String reason;
 
-    public ПримененнаяСкидка(String name, BigDecimal amount, String reason) {
+    public AppliedDiscount(String name, BigDecimal amount, String reason) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("название скидки не может быть пустым");
         }
@@ -20,7 +20,7 @@ public class ПримененнаяСкидка {
         }
 
         this.name = name;
-        this.amount = Деньги.of(amount);
+        this.amount = Money.of(amount);
         this.reason = reason;
     }
 

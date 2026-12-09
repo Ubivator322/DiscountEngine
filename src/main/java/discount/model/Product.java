@@ -1,15 +1,15 @@
 package discount.model;
 
-import discount.core.Деньги;
+import discount.core.Money;
 import java.math.BigDecimal;
 
-public class Товар {
+public class Product {
     private final String id;
     private final String name;
     private final BigDecimal basePrice;
     private final String category;
 
-    public Товар(String id, String name, BigDecimal basePrice, String category) {
+    public Product(String id, String name, BigDecimal basePrice, String category) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("id товара не может быть пустым");
         }
@@ -25,7 +25,7 @@ public class Товар {
 
         this.id = id;
         this.name = name;
-        this.basePrice = Деньги.of(basePrice);
+        this.basePrice = Money.of(basePrice);
         this.category = category;
     }
 

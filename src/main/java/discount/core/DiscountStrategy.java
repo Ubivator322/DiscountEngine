@@ -2,12 +2,12 @@ package discount.core;
 
 /**
  * Общий контракт всех скидок.
- * КалькуляторСкидок не знает конкретные классы — только этот интерфейс.
+ * PricingEngine не знает конкретные классы — только этот интерфейс.
  */
-public interface Скидка {
+public interface DiscountStrategy {
     String name();
 
-    ЭтапСкидки stage();
+    DiscountStage stage();
 
     /**
      * Обычная процентная скидка из конфигурации.
@@ -17,7 +17,7 @@ public interface Скидка {
         return false;
     }
 
-    boolean isApplicable(РасчетЗаказа context);
+    boolean isApplicable(DiscountContext context);
 
-    void apply(РасчетЗаказа context);
+    void apply(DiscountContext context);
 }

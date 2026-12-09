@@ -1,12 +1,12 @@
 package discount.strategy;
 
-import discount.core.НастройкиСкидки;
-import discount.core.РасчетЗаказа;
-import discount.core.НастройкиПромокода;
-import discount.model.ПозицияЗаказа;
-import discount.model.Покупатель;
-import discount.model.Заказ;
-import discount.model.Товар;
+import discount.core.DiscountConfig;
+import discount.core.DiscountContext;
+import discount.core.PromoCodeConfig;
+import discount.model.CartItem;
+import discount.model.Customer;
+import discount.model.Order;
+import discount.model.Product;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class СкидкиTest {
+class StrategyTest {
     private static final LocalDate CREATED = LocalDate.of(2026, 12, 10);
 
     @Test
     void threeForTwoTakesCheapestInEachTriple() {
-        Заказ order = order(
+        Order order = order(
                 List.of(
                         item("100", 1, "Книги"),
                         item("200", 1, "Книги"),
@@ -33,8 +33,8 @@ class СкидкиTest {
                 customer(null, false),
                 "0"
         );
-        РасчетЗаказа context = new РасчетЗаказа(order);
-        СкидкаТриПоДва discount = threeForTwo();
+        DiscountContext context = new DiscountContext(order);
+        ThreeForTwoDiscount discount = threeForTwo();
 
         assertTrue(discount.isApplicable(context));
         discount.apply(context);
@@ -46,23 +46,23 @@ class СкидкиTest {
 
     @Test
     void threeForTwoDoesNotApplyForTwoUnits() {
-        Заказ order = order(
+        Order order = order(
                 List.of(item("100", 1, "Книги"), item("200", 1, "Книги")),
                 null,
                 customer(null, false),
                 "0"
         );
-        РасчетЗаказа context = new РасчетЗаказа(order);
+        DiscountContext context = new DiscountContext(order);
         assertFalse(threeForTwo().isApplicable(context));
     }
 
     @Test
     void percentDiscountUsesCurrentGoodsTotal() {
-        РасчетЗаказа context = new РасчетЗаказа(
+        DiscountContext context = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null, customer(null, false), "0")
         );
-        ПроцентнаяСкидка discount = new ПроцентнаяСкидка(
-                НастройкиСкидки.percent("Осенняя распродажа", bd("10"))
+        PercentDiscount discount = new PercentDiscount(
+                DiscountConfig.percent("Осенняя распродажа", bd("10"))
         );
 
         assertTrue(discount.isApplicable(context));
@@ -74,11 +74,11 @@ class СкидкиTest {
 
     @Test
     void percentDiscountIsNotAppliedToEmptyCart() {
-        РасчетЗаказа context = new РасчетЗаказа(
+        DiscountContext context = new DiscountContext(
                 order(List.of(), null, customer(null, false), "0")
         );
-        ПроцентнаяСкидка discount = new ПроцентнаяСкидка(
-                НастройкиСкидки.percent("Осенняя распродажа", bd("10"))
+        PercentDiscount discount = new PercentDiscount(
+                DiscountConfig.percent("Осенняя распродажа", bd("10"))
         );
 
         assertFalse(discount.isApplicable(context));
@@ -86,11 +86,11 @@ class СкидкиTest {
 
     @Test
     void fixedDiscountThresholdIsInclusive() {
-        ФиксированнаяСкидка discount = new ФиксированнаяСкидка(
-                НастройкиСкидки.fixed("500 рублей от 3000", bd("500"), bd("3000"))
+        FixedDiscount discount = new FixedDiscount(
+                DiscountConfig.fixed("500 рублей от 3000", bd("500"), bd("3000"))
         );
 
-        РасчетЗаказа atThreshold = new РасчетЗаказа(
+        DiscountContext atThreshold = new DiscountContext(
                 order(List.of(item("3000", 1, "Книги")), null, customer(null, false), "0")
         );
         assertTrue(discount.isApplicable(atThreshold));
@@ -98,7 +98,7 @@ class СкидкиTest {
         assertEquals(bd("2500.00"), atThreshold.getGoodsTotal());
         assertEquals(bd("500.00"), atThreshold.getAppliedDiscounts().get(0).getAmount());
 
-        РасчетЗаказа belowThreshold = new РасчетЗаказа(
+        DiscountContext belowThreshold = new DiscountContext(
                 order(List.of(item("2999", 1, "Книги")), null, customer(null, false), "0")
         );
         assertFalse(discount.isApplicable(belowThreshold));
@@ -106,11 +106,11 @@ class СкидкиTest {
 
     @Test
     void fixedDiscountCannotMakeGoodsNegative() {
-        РасчетЗаказа context = new РасчетЗаказа(
+        DiscountContext context = new DiscountContext(
                 order(List.of(item("100", 1, "Книги")), null, customer(null, false), "0")
         );
-        ФиксированнаяСкидка discount = new ФиксированнаяСкидка(
-                НастройкиСкидки.fixed("Слишком большая скидка", bd("500"), bd("0"))
+        FixedDiscount discount = new FixedDiscount(
+                DiscountConfig.fixed("Слишком большая скидка", bd("500"), bd("0"))
         );
 
         discount.apply(context);
@@ -121,11 +121,11 @@ class СкидкиTest {
 
     @Test
     void loyaltyBoundaryIsThirtyDays() {
-        СкидкаЛояльности discount = new СкидкаЛояльности(
-                НастройкиСкидки.loyalty("Лояльность", bd("5"), 30)
+        LoyaltyDiscount discount = new LoyaltyDiscount(
+                DiscountConfig.loyalty("Лояльность", bd("5"), 30)
         );
 
-        РасчетЗаказа atBoundary = new РасчетЗаказа(
+        DiscountContext atBoundary = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null,
                         customer(CREATED.minusDays(30), false), "0")
         );
@@ -133,13 +133,13 @@ class СкидкиTest {
         discount.apply(atBoundary);
         assertEquals(bd("50.00"), atBoundary.getAppliedDiscounts().get(0).getAmount());
 
-        РасчетЗаказа tooOld = new РасчетЗаказа(
+        DiscountContext tooOld = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null,
                         customer(CREATED.minusDays(31), false), "0")
         );
         assertFalse(discount.isApplicable(tooOld));
 
-        РасчетЗаказа future = new РасчетЗаказа(
+        DiscountContext future = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null,
                         customer(CREATED.plusDays(1), false), "0")
         );
@@ -148,18 +148,18 @@ class СкидкиTest {
 
     @Test
     void firstOrderAppliesOnlyForFirstOrder() {
-        СкидкаПервогоЗаказа discount = new СкидкаПервогоЗаказа(
-                НастройкиСкидки.firstOrder("Первый заказ", bd("10"))
+        FirstOrderDiscount discount = new FirstOrderDiscount(
+                DiscountConfig.firstOrder("Первый заказ", bd("10"))
         );
 
-        РасчетЗаказа first = new РасчетЗаказа(
+        DiscountContext first = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null, customer(null, true), "0")
         );
         assertTrue(discount.isApplicable(first));
         discount.apply(first);
         assertEquals(bd("100.00"), first.getAppliedDiscounts().get(0).getAmount());
 
-        РасчетЗаказа repeat = new РасчетЗаказа(
+        DiscountContext repeat = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), null, customer(null, false), "0")
         );
         assertFalse(discount.isApplicable(repeat));
@@ -167,16 +167,16 @@ class СкидкиTest {
 
     @Test
     void freeDeliveryUsesStrictlyGreaterThreshold() {
-        БесплатнаяДоставка discount = new БесплатнаяДоставка(
-                НастройкиСкидки.freeDelivery("Бесплатная доставка", bd("4000"))
+        FreeDeliveryDiscount discount = new FreeDeliveryDiscount(
+                DiscountConfig.freeDelivery("Бесплатная доставка", bd("4000"))
         );
 
-        РасчетЗаказа atThreshold = new РасчетЗаказа(
+        DiscountContext atThreshold = new DiscountContext(
                 order(List.of(item("4000", 1, "Книги")), null, customer(null, false), "300")
         );
         assertFalse(discount.isApplicable(atThreshold));
 
-        РасчетЗаказа aboveThreshold = new РасчетЗаказа(
+        DiscountContext aboveThreshold = new DiscountContext(
                 order(List.of(item("4000.01", 1, "Книги")), null, customer(null, false), "300")
         );
         assertTrue(discount.isApplicable(aboveThreshold));
@@ -187,12 +187,12 @@ class СкидкиTest {
 
     @Test
     void promoCodeRulesAreChecked() {
-        НастройкиПромокода config = new НастройкиПромокода(
+        PromoCodeConfig config = new PromoCodeConfig(
                 "SALE10", "percent", bd("10"), CREATED, true
         );
-        СкидкаПоПромокоду promo = new СкидкаПоПромокоду(config);
+        PromoCodeDiscount promo = new PromoCodeDiscount(config);
 
-        РасчетЗаказа valid = new РасчетЗаказа(
+        DiscountContext valid = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), "sale10", customer(null, false), "0")
         );
         assertTrue(promo.isApplicable(valid));
@@ -200,20 +200,20 @@ class СкидкиTest {
         assertEquals(bd("100.00"), valid.getAppliedDiscounts().get(0).getAmount());
         assertEquals("SALE10", valid.getAppliedPromoCode());
 
-        СкидкаПоПромокоду expired = new СкидкаПоПромокоду(new НастройкиПромокода(
+        PromoCodeDiscount expired = new PromoCodeDiscount(new PromoCodeConfig(
                 "SALE10", "percent", bd("10"), CREATED.minusDays(1), true
         ));
-        РасчетЗаказа expiredContext = new РасчетЗаказа(
+        DiscountContext expiredContext = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), "SALE10", customer(null, false), "0")
         );
         assertFalse(expired.isApplicable(expiredContext));
 
-        СкидкаПоПромокоду inactive = new СкидкаПоПромокоду(new НастройкиПромокода(
+        PromoCodeDiscount inactive = new PromoCodeDiscount(new PromoCodeConfig(
                 "SALE10", "percent", bd("10"), null, false
         ));
         assertFalse(inactive.isApplicable(expiredContext));
 
-        РасчетЗаказа wrongCode = new РасчетЗаказа(
+        DiscountContext wrongCode = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), "OTHER", customer(null, false), "0")
         );
         assertFalse(promo.isApplicable(wrongCode));
@@ -221,10 +221,10 @@ class СкидкиTest {
 
     @Test
     void fixedPromoCodeRemovesFixedAmount() {
-        СкидкаПоПромокоду promo = new СкидкаПоПромокоду(new НастройкиПромокода(
+        PromoCodeDiscount promo = new PromoCodeDiscount(new PromoCodeConfig(
                 "MINUS500", "fixed", bd("500"), null, true
         ));
-        РасчетЗаказа context = new РасчетЗаказа(
+        DiscountContext context = new DiscountContext(
                 order(List.of(item("1000", 1, "Книги")), "MINUS500", customer(null, false), "0")
         );
 
@@ -235,20 +235,20 @@ class СкидкиTest {
         assertEquals(bd("500.00"), context.getAppliedDiscounts().get(0).getAmount());
     }
 
-    private static СкидкаТриПоДва threeForTwo() {
-        return new СкидкаТриПоДва(НастройкиСкидки.threeForTwo("3 по цене 2", "Книги"));
+    private static ThreeForTwoDiscount threeForTwo() {
+        return new ThreeForTwoDiscount(DiscountConfig.threeForTwo("3 по цене 2", "Книги"));
     }
 
-    private static ПозицияЗаказа item(String price, int quantity, String category) {
-        return new ПозицияЗаказа(new Товар("P-" + price, "Товар " + price, bd(price), category), quantity);
+    private static CartItem item(String price, int quantity, String category) {
+        return new CartItem(new Product("P-" + price, "Товар " + price, bd(price), category), quantity);
     }
 
-    private static Покупатель customer(LocalDate lastPurchase, boolean firstOrder) {
-        return new Покупатель("C-1", lastPurchase, firstOrder);
+    private static Customer customer(LocalDate lastPurchase, boolean firstOrder) {
+        return new Customer("C-1", lastPurchase, firstOrder);
     }
 
-    private static Заказ order(List<ПозицияЗаказа> items, String promoCode, Покупатель customer, String delivery) {
-        return new Заказ("O-1", customer, items, promoCode, CREATED, bd(delivery));
+    private static Order order(List<CartItem> items, String promoCode, Customer customer, String delivery) {
+        return new Order("O-1", customer, items, promoCode, CREATED, bd(delivery));
     }
 
     private static BigDecimal bd(String value) {

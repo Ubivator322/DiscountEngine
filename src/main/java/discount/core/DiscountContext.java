@@ -1,7 +1,7 @@
 package discount.core;
 
-import discount.model.ПримененнаяСкидка;
-import discount.model.Заказ;
+import discount.model.AppliedDiscount;
+import discount.model.Order;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,14 +10,14 @@ import java.util.List;
  * Изменяемое состояние одного расчёта.
  * Здесь хранится текущая сумма товаров, доставка и breakdown.
  */
-public class РасчетЗаказа {
-    private final Заказ order;
+public class DiscountContext {
+    private final Order order;
     private BigDecimal goodsTotal;
     private BigDecimal deliveryCost;
-    private final List<ПримененнаяСкидка> appliedDiscounts = new ArrayList<>();
+    private final List<AppliedDiscount> appliedDiscounts = new ArrayList<>();
     private String appliedPromoCode;
 
-    public РасчетЗаказа(Заказ order) {
+    public DiscountContext(Order order) {
         if (order == null) {
             throw new IllegalArgumentException("заказ не может быть null");
         }
@@ -27,7 +27,7 @@ public class РасчетЗаказа {
         this.deliveryCost = order.getDeliveryCost();
     }
 
-    public Заказ getOrder() {
+    public Order getOrder() {
         return order;
     }
 
@@ -39,7 +39,7 @@ public class РасчетЗаказа {
         return deliveryCost;
     }
 
-    public List<ПримененнаяСкидка> getAppliedDiscounts() {
+    public List<AppliedDiscount> getAppliedDiscounts() {
         return List.copyOf(appliedDiscounts);
     }
 
@@ -52,23 +52,23 @@ public class РасчетЗаказа {
     }
 
     public void applyGoodsDiscount(String name, BigDecimal amount, String reason) {
-        BigDecimal value = Деньги.of(amount).min(goodsTotal).max(Деньги.ZERO);
+        BigDecimal value = Money.of(amount).min(goodsTotal).max(Money.ZERO);
         if (value.signum() == 0) {
             return;
         }
 
-        goodsTotal = Деньги.of(goodsTotal.subtract(value));
-        appliedDiscounts.add(new ПримененнаяСкидка(name, value, reason));
+        goodsTotal = Money.of(goodsTotal.subtract(value));
+        appliedDiscounts.add(new AppliedDiscount(name, value, reason));
     }
 
     public void applyDeliveryDiscount(String name, BigDecimal amount, String reason) {
-        BigDecimal value = Деньги.of(amount).min(deliveryCost).max(Деньги.ZERO);
+        BigDecimal value = Money.of(amount).min(deliveryCost).max(Money.ZERO);
         if (value.signum() == 0) {
             return;
         }
 
-        deliveryCost = Деньги.of(deliveryCost.subtract(value));
-        appliedDiscounts.add(new ПримененнаяСкидка(name, value, reason));
+        deliveryCost = Money.of(deliveryCost.subtract(value));
+        appliedDiscounts.add(new AppliedDiscount(name, value, reason));
     }
 
     public void markPromoApplied(String code) {
@@ -78,9 +78,12 @@ public class РасчетЗаказа {
         appliedPromoCode = code;
     }
 
-
-    public РасчетЗаказа copyForPreview() {
-        РасчетЗаказа copy = new РасчетЗаказа(order);
+    /**
+     * Копия контекста для предварительного расчёта выгоды.
+     * Нужна для сравнения обычного процента и процентного промокода.
+     */
+    public DiscountContext copyForPreview() {
+        DiscountContext copy = new DiscountContext(order);
         copy.goodsTotal = goodsTotal;
         copy.deliveryCost = deliveryCost;
         copy.appliedPromoCode = appliedPromoCode;

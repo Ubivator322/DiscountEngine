@@ -1,13 +1,13 @@
 package discount.model;
 
-import discount.core.Деньги;
+import discount.core.Money;
 import java.math.BigDecimal;
 
-public class ПозицияЗаказа {
-    private final Товар product;
+public class CartItem {
+    private final Product product;
     private final int quantity;
 
-    public ПозицияЗаказа(Товар product, int quantity) {
+    public CartItem(Product product, int quantity) {
         if (product == null) {
             throw new IllegalArgumentException("товар не может быть null");
         }
@@ -19,7 +19,7 @@ public class ПозицияЗаказа {
         this.quantity = quantity;
     }
 
-    public Товар getProduct() {
+    public Product getProduct() {
         return product;
     }
 
@@ -28,6 +28,6 @@ public class ПозицияЗаказа {
     }
 
     public BigDecimal getLineTotal() {
-        return Деньги.of(product.getBasePrice().multiply(BigDecimal.valueOf(quantity)));
+        return Money.of(product.getBasePrice().multiply(BigDecimal.valueOf(quantity)));
     }
 }

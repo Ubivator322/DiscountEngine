@@ -1,18 +1,18 @@
 package discount.strategy;
 
-import discount.core.РасчетЗаказа;
-import discount.core.ЭтапСкидки;
-import discount.core.Скидка;
-import discount.core.Деньги;
-import discount.core.НастройкиПромокода;
+import discount.core.DiscountContext;
+import discount.core.DiscountStage;
+import discount.core.DiscountStrategy;
+import discount.core.Money;
+import discount.core.PromoCodeConfig;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class СкидкаПоПромокоду implements Скидка {
-    private final НастройкиПромокода config;
+public class PromoCodeDiscount implements DiscountStrategy {
+    private final PromoCodeConfig config;
     private final boolean percent;
 
-    public СкидкаПоПромокоду(НастройкиПромокода config) {
+    public PromoCodeDiscount(PromoCodeConfig config) {
         if (config == null) {
             throw new IllegalArgumentException("конфигурация промокода не может быть null");
         }
@@ -26,12 +26,12 @@ public class СкидкаПоПромокоду implements Скидка {
     }
 
     @Override
-    public ЭтапСкидки stage() {
-        return percent ? ЭтапСкидки.PERCENTAGE : ЭтапСкидки.FIXED;
+    public DiscountStage stage() {
+        return percent ? DiscountStage.PERCENTAGE : DiscountStage.FIXED;
     }
 
     @Override
-    public boolean isApplicable(РасчетЗаказа context) {
+    public boolean isApplicable(DiscountContext context) {
         if (!config.isActive() || context.getGoodsTotal().signum() == 0) {
             return false;
         }
@@ -48,9 +48,9 @@ public class СкидкаПоПромокоду implements Скидка {
     }
 
     @Override
-    public void apply(РасчетЗаказа context) {
+    public void apply(DiscountContext context) {
         if (percent) {
-            BigDecimal amount = Деньги.percent(context.getGoodsTotal(), config.getValue());
+            BigDecimal amount = Money.percent(context.getGoodsTotal(), config.getValue());
             String reason = "Промокод " + config.getCode() + ": " + plain(config.getValue()) + "%";
             context.applyGoodsDiscount(name(), amount, reason);
         } else {

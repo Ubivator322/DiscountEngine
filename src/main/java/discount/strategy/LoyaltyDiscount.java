@@ -1,18 +1,18 @@
 package discount.strategy;
 
-import discount.core.НастройкиСкидки;
-import discount.core.РасчетЗаказа;
-import discount.core.ЭтапСкидки;
-import discount.core.Скидка;
-import discount.core.Деньги;
+import discount.core.DiscountConfig;
+import discount.core.DiscountContext;
+import discount.core.DiscountStage;
+import discount.core.DiscountStrategy;
+import discount.core.Money;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-public class СкидкаЛояльности implements Скидка {
-    private final НастройкиСкидки config;
+public class LoyaltyDiscount implements DiscountStrategy {
+    private final DiscountConfig config;
 
-    public СкидкаЛояльности(НастройкиСкидки config) {
+    public LoyaltyDiscount(DiscountConfig config) {
         this.config = config;
     }
 
@@ -22,12 +22,12 @@ public class СкидкаЛояльности implements Скидка {
     }
 
     @Override
-    public ЭтапСкидки stage() {
-        return ЭтапСкидки.PERCENTAGE;
+    public DiscountStage stage() {
+        return DiscountStage.PERCENTAGE;
     }
 
     @Override
-    public boolean isApplicable(РасчетЗаказа context) {
+    public boolean isApplicable(DiscountContext context) {
         LocalDate lastPurchase = context.getOrder().getCustomer().getLastPurchaseDate();
         LocalDate createdAt = context.getOrder().getCreatedAt();
 
@@ -40,12 +40,12 @@ public class СкидкаЛояльности implements Скидка {
     }
 
     @Override
-    public void apply(РасчетЗаказа context) {
+    public void apply(DiscountContext context) {
         LocalDate lastPurchase = context.getOrder().getCustomer().getLastPurchaseDate();
         LocalDate createdAt = context.getOrder().getCreatedAt();
         long days = ChronoUnit.DAYS.between(lastPurchase, createdAt);
 
-        BigDecimal amount = Деньги.percent(context.getGoodsTotal(), config.getPercent());
+        BigDecimal amount = Money.percent(context.getGoodsTotal(), config.getPercent());
         String reason = "Последняя покупка была " + days + " дн. назад";
         context.applyGoodsDiscount(name(), amount, reason);
     }
